@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timetable — Winter & School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .timetable-form-msg {
+      grid-column: 1 / -1;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--teal-bright);
+      min-height: 16px;
+    }
+  </style>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden" role="region" aria-label="Active Pomodoro Timer">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status">
+        <span class="pulse-dot"></span>
+        <strong id="topTimerMode">Focus</strong>
+        <span id="topTimerSubject" class="muted-pill">Science</span>
+      </div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button" title="Reset Timer"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button" title="Close Top Bar"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header">
+        <div class="workspace-badge"><i data-lucide="kanban"></i></div>
+        <div>
+          <div class="workspace-title">Scale</div>
+          <div class="workspace-sub">Planner & Tracker</div>
+        </div>
+      </div>
+      <nav class="nav-list" aria-label="Main Navigation">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span>Timetable</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip" aria-label="Streak">
+          <i data-lucide="flame"></i>
+          <span id="streakDaysText">1 Day</span>
+        </div>
+
+        <div class="page-intro row-between">
+          <div>
+            <h1>Timetable</h1>
+
+          </div>
+          <button id="addClassBtn" class="btn btn-primary" type="button">
+            <i data-lucide="plus"></i><span>Add Block</span>
+          </button>
+        </div>
+
+        <form id="timetableForm" class="notion-card form-grid hidden">
+          <div class="field">
+            <label for="classTitle">Title</label>
+            <input id="classTitle" type="text" placeholder="e.g. Science Study" required />
+          </div>
+          <div class="field">
+            <label for="classDay">Day</label>
+            <select id="classDay">
+              <option value="Sun">Sunday</option>
+              <option value="Mon">Monday</option>
+              <option value="Tue">Tuesday</option>
+              <option value="Wed">Wednesday</option>
+              <option value="Thu">Thursday</option>
+              <option value="Fri">Friday</option>
+              <option value="Sat">Saturday</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="classStart">Start</label>
+            <input id="classStart" type="time" value="10:00" required />
+          </div>
+          <div class="field">
+            <label for="classEnd">End</label>
+            <input id="classEnd" type="time" value="11:30" required />
+          </div>
+          <div class="field">
+            <label for="classRoom">Location</label>
+            <input id="classRoom" type="text" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label for="classColor">Color</label>
+            <select id="classColor">
+              <option value="teal">Teal</option>
+              <option value="dark">Dark Grey</option>
+              <option value="teal-deep">Deep Teal</option>
+              <option value="slate">Slate Grey</option>
+            </select>
+          </div>
+          <div id="timetableFormMsg" class="timetable-form-msg"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Block</button>
+            <button type="button" id="cancelClassBtn" class="btn btn-ghost">Cancel</button>
+          </div>
+        </form>
+
+        <div class="timetable-scroll">
+          <div class="timetable-grid" id="timetableGrid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const DAYS = [
+      ["Sun", "Sunday"],
+      ["Mon", "Monday"],
+      ["Tue", "Tuesday"],
+      ["Wed", "Wednesday"],
+      ["Thu", "Thursday"],
+      ["Fri", "Friday"],
+      ["Sat", "Saturday"]
+    ];
+
+    const app = initSharedChrome("timetable", (nextState) => renderGrid(nextState));
+    const form = document.getElementById("timetableForm");
+    const addBtn = document.getElementById("addClassBtn");
+    const cancelBtn = document.getElementById("cancelClassBtn");
+    const msgEl = document.getElementById("timetableFormMsg");
+
+    function safeEscape(str) {
+      if (typeof escapeHtml === "function") return escapeHtml(str);
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function syncIconsSafe() {
+      if (typeof refreshIcons === "function") {
+        refreshIcons();
+      } else if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function openFormForDay(dayValue) {
+      if (dayValue) {
+        document.getElementById("classDay").value = dayValue;
+      }
+      if (msgEl) msgEl.textContent = "";
+      form.classList.remove("hidden");
+      document.getElementById("classTitle").focus();
+    }
+
+    function closeForm() {
+      if (msgEl) msgEl.textContent = "";
+      form.classList.add("hidden");
+    }
+
+    function renderGrid(s) {
+      const grid = document.getElementById("timetableGrid");
+      if (!grid) return;
+      const blocksAll = Array.isArray(s?.timetable) ? s.timetable : [];
+
+      grid.innerHTML = DAYS.map(([d, label]) => {
+        const blocks = blocksAll
+          .filter((b) => b.day === d)
+          .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
+
+        const blocksMarkup = blocks.length
+          ? blocks.map((b) => {
+              const colorClass = safeEscape(b.color || "teal");
+              const roomHtml = b.room
+                ? `<div class="class-block-room">${safeEscape(b.room)}</div>`
+                : "";
+              return `
+                <div class="class-block ${colorClass}">
+                  <button class="delete-chip" type="button" title="Delete block" onclick="removeBlock('${safeEscape(b.id)}')">
+                    <i data-lucide="x"></i>
+                  </button>
+                  <div class="class-block-title">${safeEscape(b.title)}</div>
+                  <div class="class-block-time">${safeEscape(b.start)} – ${safeEscape(b.end)}</div>
+                  ${roomHtml}
+                </div>
+              `;
+            }).join("")
+          : `<div class="widget-foot">No blocks</div>`;
+
+        return `
+          <div class="day-column">
+            <div class="day-column-header">${label}</div>
+            ${blocksMarkup}
+          </div>
+        `;
+      }).join("");
+
+      syncIconsSafe();
+    }
+
+    window.removeBlock = (id) => {
+      const next = app.updateState((s) => {
+        s.timetable = (s.timetable || []).filter((b) => String(b.id) !== String(id));
+      });
+      renderGrid(next);
+    };
+
+    addBtn.addEventListener("click", () => {
+      if (form.classList.contains("hidden")) {
+        openFormForDay();
+      } else {
+        closeForm();
+      }
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      form.reset();
+      closeForm();
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("classTitle").value.trim();
+      const day = document.getElementById("classDay").value;
+      const start = document.getElementById("classStart").value;
+      const end = document.getElementById("classEnd").value;
+      const room = document.getElementById("classRoom").value.trim();
+      const color = document.getElementById("classColor").value;
+
+      if (!title) return;
+      if (start && end && end <= start) {
+        if (msgEl) msgEl.textContent = "End time must be later than start time.";
+        return;
+      }
+
+      const next = app.updateState((s) => {
+        s.timetable = Array.isArray(s.timetable) ? s.timetable : [];
+        s.timetable.push({
+          id: `t-${Date.now()}`,
+          title,
+          day,
+          start,
+          end,
+          room,
+          color
+        });
+      });
+
+      const keepDay = day;
+      form.reset();
+      document.getElementById("classDay").value = keepDay;
+      closeForm();
+      renderGrid(next);
+    });
+
+    renderGrid(app.getState());
+  </script>
+</body>
+</html>

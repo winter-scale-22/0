@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro — Scale</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status"><span class="pulse-dot"></span><strong id="topTimerMode">Focus</strong><span id="topTimerSubject" class="muted-pill">Science</span></div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header"><div class="workspace-badge"><i data-lucide="kanban"></i></div><div><div class="workspace-title">Scale</div><div class="workspace-sub">Planner & Tracker</div></div></div>
+      <nav class="nav-list">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span>Pomodoro</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip"><i data-lucide="flame"></i><span id="streakDaysText">1 Day</span></div>
+        <div class="page-intro"><h1>Pomodoro Focus</h1><p>Starts a dismissible top bar across pages.</p></div>
+
+        <div class="notion-card pomodoro-card">
+          <div class="mode-switcher">
+            <button class="mode-btn active" data-mode="focus" type="button">Focus (25m)</button>
+            <button class="mode-btn" data-mode="short" type="button">Short Break (5m)</button>
+            <button class="mode-btn" data-mode="long" type="button">Long Break (15m)</button>
+          </div>
+          <div class="pomodoro-subject-row">
+            <label for="pomodoroSubjectSelect">Subject:</label>
+            <select id="pomodoroSubjectSelect"></select>
+          </div>
+          <div id="mainTimerDisplay" class="main-timer-readout">25:00</div>
+          <div class="pomodoro-controls">
+            <button id="mainStartPauseBtn" class="btn btn-primary btn-lg" type="button"><i data-lucide="play"></i><span>Start Timer</span></button>
+            <button id="mainResetBtn" class="btn btn-outline btn-lg" type="button"><i data-lucide="rotate-ccw"></i><span>Reset</span></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const sel = document.getElementById("pomodoroSubjectSelect");
+    const app = initSharedChrome("pomodoro", syncPomodoroUI);
+
+    function syncPomodoroUI(s) {
+      sel.innerHTML = s.subjects.map((x) => `<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
+      sel.value = s.pomodoro.subjectId || s.subjects[0]?.id || "";
+      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === s.pomodoro.mode));
+      document.getElementById("mainTimerDisplay").textContent = formatSeconds(s.pomodoro.remainingSeconds);
+      document.getElementById("mainStartPauseBtn").innerHTML = `<i data-lucide="${s.pomodoro.isRunning ? "pause" : "play"}"></i><span>${s.pomodoro.isRunning ? "Pause" : "Start Timer"}</span>`;
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((b) => b.addEventListener("click", () => {
+      syncPomodoroUI(app.updateState((s) => { s.pomodoro.mode = b.dataset.mode; s.pomodoro.isRunning = false; s.pomodoro.remainingSeconds = MODE_SECONDS[b.dataset.mode]; }));
+    }));
+
+    sel.addEventListener("change", () => app.updateState((s) => { s.pomodoro.subjectId = sel.value; }));
+    document.getElementById("mainStartPauseBtn").addEventListener("click", () => syncPomodoroUI(app.updateState((s) => { s.pomodoro.isRunning = !s.pomodoro.isRunning; s.pomodoro.barDismissed = false; })));
+    document.getElementById("mainResetBtn").addEventListener("click", () => syncPomodoroUI(app.updateState((s) => { s.pomodoro.isRunning = false; s.pomodoro.remainingSeconds = MODE_SECONDS[s.pomodoro.mode]; })));
+
+    syncPomodoroUI(app.getState());
+  </script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scale</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .stats-top-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .stats-graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .stats-graphs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .daily-time-box {
+      background: var(--bg-page);
+      border: 1px solid var(--grey-200);
+      border-radius: var(--radius-sm);
+      padding: 16px 14px 14px;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .hour-scale-axis {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 260px;
+      padding-top: 22px;
+      padding-bottom: 24px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .daily-time-chart {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      height: 260px;
+    }
+
+    .day-time-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .day-time-val {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .day-time-track {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--grey-200);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .day-time-fill {
+      width: 100%;
+      background: linear-gradient(180deg, var(--teal-bright), var(--teal));
+      border-radius: 7px 7px 0 0;
+      transition: height 0.3s var(--ease);
+    }
+
+    .day-time-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .single-ring-box {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-page);
+      border: 1px solid var(--grey-200);
+      margin-bottom: 14px;
+    }
+
+    .single-ring {
+      --pct: 0;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--teal-bright) calc(var(--pct) * 1%),
+        var(--grey-200) 0
+      );
+      display: grid;
+      place-items: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .single-ring::before {
+      content: "";
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      position: absolute;
+    }
+
+    .single-ring-label {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+
+    .single-ring-pct {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--dark-900);
+    }
+
+    .single-ring-tasks {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .color-subject-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .color-subject-row {
+      background: var(--bg-page);
+      border: 1px solid var(--grey-200);
+      border-left: 4px solid var(--sub-color, var(--teal));
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .color-subject-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .color-subject-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--dark-900);
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--sub-color, var(--teal));
+      flex-shrink: 0;
+    }
+
+    .color-subject-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .color-subject-bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--grey-200);
+      overflow: hidden;
+    }
+
+    .color-subject-bar-fill {
+      height: 100%;
+      background: var(--sub-color, var(--teal));
+      border-radius: 999px;
+      transition: width 0.3s var(--ease);
+    }
+  </style>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden" role="region" aria-label="Active Pomodoro Timer">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status">
+        <span class="pulse-dot"></span>
+        <strong id="topTimerMode">Focus</strong>
+        <span id="topTimerSubject" class="muted-pill">Science</span>
+      </div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button" title="Reset Timer"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button" title="Close Top Bar"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header">
+        <div class="workspace-badge"><i data-lucide="kanban"></i></div>
+        <div>
+          <div class="workspace-title">Scale</div>
+          <div class="workspace-sub">Planner & Tracker</div>
+        </div>
+      </div>
+      <nav class="nav-list" aria-label="Main Navigation">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span>Stats</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip" aria-label="Streak">
+          <i data-lucide="flame"></i>
+          <span id="streakDaysText">1 Day</span>
+        </div>
+
+        <div class="page-intro">
+          <h1>Stats</h1>
+          <p>Daily time spent (0h–5h scale), overall completion ring, and color-coded subjects.</p>
+        </div>
+
+        <div class="stats-top-grid">
+          <div class="mini-stat-card">
+            <span class="mini-stat-label">Focus Time Today</span>
+            <strong id="timeWidgetValue" class="mini-stat-val">0m</strong>
+            <span id="timeWidgetSub" class="widget-foot">0 / 120m goal • 0 sessions</span>
+          </div>
+
+          <div class="mini-stat-card">
+            <span class="mini-stat-label">Tasks Completed</span>
+            <strong id="tasksCompletedWidgetValue" class="mini-stat-val">0 / 0</strong>
+            <span id="tasksPctWidgetSub" class="widget-foot">0% overall completion</span>
+          </div>
+
+          <div class="mini-stat-card">
+            <span class="mini-stat-label">Timetable Blocks</span>
+            <strong id="blocksWidgetValue" class="mini-stat-val">0</strong>
+            <span class="widget-foot">Sunday–Saturday schedule</span>
+          </div>
+        </div>
+
+        <div class="stats-graphs-grid">
+          <!-- Daily Time Spent Graph (0h to 5h scale, Sun - Sat) -->
+          <div class="notion-card">
+            <div class="card-title-row">
+              <i data-lucide="clock"></i>
+              <h2>Daily Time Spent (0h–5h)</h2>
+            </div>
+            <div class="daily-time-box">
+              <div class="hour-scale-axis" aria-hidden="true">
+                <span>5h</span>
+                <span>4h</span>
+                <span>3h</span>
+                <span>2h</span>
+                <span>1h</span>
+                <span>0h</span>
+              </div>
+              <div id="dailyTimeGraph" class="daily-time-chart"></div>
+            </div>
+          </div>
+
+          <!-- Single Completion Ring + Color-Coded Subjects -->
+          <div class="notion-card">
+            <div class="card-title-row">
+              <i data-lucide="pie-chart"></i>
+              <h2>Completion Ring & Subjects</h2>
+            </div>
+
+            <div class="single-ring-box">
+              <div id="overallCompletionRing" class="single-ring" style="--pct: 0;">
+                <div class="single-ring-label">
+                  <span id="overallRingPct" class="single-ring-pct">0%</span>
+                  <span id="overallRingTasks" class="single-ring-tasks">0/0 tasks</span>
+                </div>
+              </div>
+              <div>
+                <strong style="font-size:15px;">Overall Completion</strong>
+                <div id="overallRingCaption" class="widget-foot">0 of 0 tasks completed (0%)</div>
+              </div>
+            </div>
+
+            <div id="coloredSubjectsList" class="color-subject-list"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MAX_SCALE_MINUTES = 5 * 60;
+    const SUBJECT_PALETTE = [
+      "#2dd4bf",
+      "#38bdf8",
+      "#f59e0b",
+      "#a78bfa",
+      "#f472b6",
+      "#4ade80",
+      "#fb7185"
+    ];
+
+    function safeEscape(str) {
+      if (typeof escapeHtml === "function") return escapeHtml(str);
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function syncIconsSafe() {
+      if (typeof refreshIcons === "function") {
+        refreshIcons();
+      } else if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function parseClockMinutes(raw) {
+      if (!raw || typeof raw !== "string") return null;
+      const m = raw.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+      if (!m) return null;
+      let h = Number(m[1]);
+      const min = Number(m[2]);
+      const mer = (m[3] || "").toUpperCase();
+      if (min > 59 || h > 23) return null;
+      if (mer === "PM" && h < 12) h += 12;
+      if (mer === "AM" && h === 12) h = 0;
+      return h * 60 + min;
+    }
+
+    function blockDurationMins(block) {
+      if (!block) return 0;
+      if (typeof block.durationMinutes === "number" && block.durationMinutes > 0) {
+        return block.durationMinutes;
+      }
+      const start = parseClockMinutes(block.start || block.startTime);
+      const end = parseClockMinutes(block.end || block.endTime);
+      if (start !== null && end !== null && end > start) {
+        return end - start;
+      }
+      if (typeof block.time === "string") {
+        const parts = block.time.split(/\s*[-–—to]+\s*/i);
+        if (parts.length === 2) {
+          const s = parseClockMinutes(parts[0]);
+          const e = parseClockMinutes(parts[1]);
+          if (s !== null && e !== null && e > s) return e - s;
+        }
+      }
+      return 60;
+    }
+
+    function formatMins(mins) {
+      if (!mins) return "0m";
+      if (mins < 60) return `${mins}m`;
+      const hrs = mins / 60;
+      return Number.isInteger(hrs) ? `${hrs}h` : `${hrs.toFixed(1)}h`;
+    }
+
+    function subjectColor(sub, idx) {
+      if (sub && typeof sub.color === "string" && sub.color.trim()) {
+        return sub.color.trim();
+      }
+      return SUBJECT_PALETTE[idx % SUBJECT_PALETTE.length];
+    }
+
+    function renderStatsDashboard(s) {
+      if (!s) return;
+
+      const focusMins = Number(s.focusMinutesToday) || 0;
+      const goalMins = Number(s.dailyGoalMinutes) || 120;
+      const sessions = Math.floor(focusMins / 25);
+
+      const timeVal = document.getElementById("timeWidgetValue");
+      const timeSub = document.getElementById("timeWidgetSub");
+      if (timeVal) timeVal.textContent = `${focusMins}m`;
+      if (timeSub) timeSub.textContent = `${focusMins} / ${goalMins}m goal • ${sessions} sessions`;
+
+      const subjects = Array.isArray(s.subjects) ? s.subjects : [];
+      const allTasks = subjects.flatMap((sub) => (Array.isArray(sub.checklist) ? sub.checklist : []));
+      const totalTasks = allTasks.length;
+      const doneTasks = allTasks.filter((t) => Boolean(t.done)).length;
+      const overallPct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+      const tasksWidget = document.getElementById("tasksCompletedWidgetValue");
+      const tasksPctSub = document.getElementById("tasksPctWidgetSub");
+      const blocksWidget = document.getElementById("blocksWidgetValue");
+      if (tasksWidget) tasksWidget.textContent = `${doneTasks} / ${totalTasks}`;
+      if (tasksPctSub) tasksPctSub.textContent = `${overallPct}% overall completion`;
+      if (blocksWidget) blocksWidget.textContent = String((s.timetable || []).length);
+
+      const overallRing = document.getElementById("overallCompletionRing");
+      const overallPctEl = document.getElementById("overallRingPct");
+      const overallTasksEl = document.getElementById("overallRingTasks");
+      const overallCaptionEl = document.getElementById("overallRingCaption");
+      if (overallRing) overallRing.style.setProperty("--pct", String(overallPct));
+      if (overallPctEl) overallPctEl.textContent = `${overallPct}%`;
+      if (overallTasksEl) overallTasksEl.textContent = `${doneTasks}/${totalTasks} tasks`;
+      if (overallCaptionEl) {
+        overallCaptionEl.textContent = `${doneTasks} of ${totalTasks} tasks completed (${overallPct}%)`;
+      }
+
+      const dailyGraph = document.getElementById("dailyTimeGraph");
+      if (dailyGraph) {
+        const timetable = Array.isArray(s.timetable) ? s.timetable : [];
+        const minsPerDay = WEEK_DAYS.map((day) =>
+          timetable
+            .filter((b) => b.day === day)
+            .reduce((sum, blk) => sum + blockDurationMins(blk), 0)
+        );
+
+        dailyGraph.innerHTML = WEEK_DAYS.map((day, idx) => {
+          const mins = minsPerDay[idx];
+          const clampedMins = Math.min(MAX_SCALE_MINUTES, Math.max(0, mins));
+          const heightPct = clampedMins > 0 ? Math.max(4, Math.round((clampedMins / MAX_SCALE_MINUTES) * 100)) : 0;
+          return `
+            <div class="day-time-col">
+              <span class="day-time-val">${formatMins(mins)}</span>
+              <div class="day-time-track">
+                <div class="day-time-fill" style="height: ${heightPct}%;"></div>
+              </div>
+              <span class="day-time-label">${day}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const listEl = document.getElementById("coloredSubjectsList");
+      if (listEl) {
+        listEl.innerHTML = subjects.length
+          ? subjects.map((sub, idx) => {
+              const color = subjectColor(sub, idx);
+              const checklist = Array.isArray(sub.checklist) ? sub.checklist : [];
+              const subTotal = checklist.length;
+              const subDone = checklist.filter((c) => Boolean(c.done)).length;
+              const subPct = subTotal ? Math.round((subDone / subTotal) * 100) : 0;
+              return `
+                <div class="color-subject-row" style="--sub-color: ${safeEscape(color)};">
+                  <div class="color-subject-top">
+                    <div class="color-subject-name-wrap">
+                      <span class="color-dot"></span>
+                      <span>${safeEscape(sub.name)}</span>
+                    </div>
+                    <span class="color-subject-meta">${subDone}/${subTotal} (${subPct}%)</span>
+                  </div>
+                  <div class="color-subject-bar-track">
+                    <div class="color-subject-bar-fill" style="width: ${subPct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="widget-foot">No subjects yet.</div>`;
+      }
+
+      syncIconsSafe();
+    }
+
+    const app = initSharedChrome("stats", renderStatsDashboard);
+    renderStatsDashboard(app.getState());
+  </script>
+</body>
+</html>

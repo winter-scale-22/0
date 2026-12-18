@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subjects — Winter & School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden" role="region" aria-label="Active Pomodoro Timer">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status">
+        <span class="pulse-dot"></span>
+        <strong id="topTimerMode">Focus</strong>
+        <span id="topTimerSubject" class="muted-pill">Science</span>
+      </div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button" title="Reset Timer"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button" title="Close Top Bar"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header">
+        <div class="workspace-badge"><i data-lucide="kanban"></i></div>
+        <div>
+          <div class="workspace-title">Scale</div>
+          <div class="workspace-sub">Planner & Tracker</div>
+        </div>
+      </div>
+      <nav class="nav-list" aria-label="Main Navigation">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span>Subjects</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip" aria-label="Streak">
+          <i data-lucide="flame"></i>
+          <span id="streakDaysText">1 Day</span>
+        </div>
+
+        <div class="page-intro">
+          <h1>Subjects</h1>
+          <p>Add or remove subjects, track checklists, and jump into subject pages.</p>
+        </div>
+
+        <form id="addSubjectForm" class="notion-card form-grid">
+          <div class="field">
+            <label for="subjectNameInput">Subject Name</label>
+            <input id="subjectNameInput" type="text" placeholder="e.g. Chemistry" required />
+          </div>
+          <div class="field">
+            <label for="subjectCodeInput">Tag / Code (Optional)</label>
+            <input id="subjectCodeInput" type="text" placeholder="e.g. SCI-201" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i><span>Add Subject</span></button>
+          </div>
+        </form>
+
+        <div id="subjectsGrid" class="subjects-grid mt-20"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    function safeEscape(str) {
+      if (typeof escapeHtml === "function") return escapeHtml(str);
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function syncAfterUpdate(nextState) {
+      renderSubjects(nextState);
+      if (typeof renderSidebarSubjectsDropdown === "function") {
+        renderSidebarSubjectsDropdown(nextState);
+      }
+      if (typeof refreshIcons === "function") {
+        refreshIcons();
+      } else if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    window.deleteSubject = (subjectId) => {
+      const next = app.updateState((s) => {
+        s.subjects = (s.subjects || []).filter((sub) => String(sub.id) !== String(subjectId));
+      });
+      syncAfterUpdate(next);
+    };
+
+    window.toggleCheckItem = (subjectId, itemId) => {
+      const next = app.updateState((s) => {
+        const sub = (s.subjects || []).find((x) => String(x.id) === String(subjectId));
+        if (!sub || !Array.isArray(sub.checklist)) return;
+        const item = sub.checklist.find((c) => String(c.id) === String(itemId));
+        if (item) item.done = !item.done;
+      });
+      syncAfterUpdate(next);
+    };
+
+    window.deleteCheckItem = (subjectId, itemId) => {
+      const next = app.updateState((s) => {
+        const sub = (s.subjects || []).find((x) => String(x.id) === String(subjectId));
+        if (!sub || !Array.isArray(sub.checklist)) return;
+        sub.checklist = sub.checklist.filter((c) => String(c.id) !== String(itemId));
+      });
+      syncAfterUpdate(next);
+    };
+
+    window.addCheckItem = (event, subjectId) => {
+      event.preventDefault();
+      const input = document.getElementById(`check-input-${subjectId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const next = app.updateState((s) => {
+        const sub = (s.subjects || []).find((x) => String(x.id) === String(subjectId));
+        if (!sub) return;
+        sub.checklist = Array.isArray(sub.checklist) ? sub.checklist : [];
+        sub.checklist.push({ id: `chk-${Date.now()}`, text, done: false });
+      });
+
+      input.value = "";
+      syncAfterUpdate(next);
+    };
+
+    function renderSubjects(s) {
+      const grid = document.getElementById("subjectsGrid");
+      if (!grid) return;
+      const subjects = Array.isArray(s.subjects) ? s.subjects : [];
+
+      if (!subjects.length) {
+        grid.innerHTML = `<div class="widget-foot">No subjects yet. Add one above to get started.</div>`;
+        return;
+      }
+
+      grid.innerHTML = subjects.map((sub) => {
+        const subId = safeEscape(sub.id);
+        const subName = safeEscape(sub.name);
+        const badgeText = sub.code ? safeEscape(sub.code) : "Subject";
+        const checklist = Array.isArray(sub.checklist) ? sub.checklist : [];
+        const doneCount = checklist.filter((c) => Boolean(c.done)).length;
+
+        const checklistHtml = checklist.length
+          ? checklist.map((item) => {
+              const itemId = safeEscape(item.id);
+              const checkedAttr = item.done ? "checked" : "";
+              return `
+                <div class="check-row">
+                  <label>
+                    <input type="checkbox" ${checkedAttr} onchange="toggleCheckItem('${subId}', '${itemId}')" />
+                    <span>${safeEscape(item.text)}</span>
+                  </label>
+                  <button class="delete-item-btn" type="button" title="Delete item" onclick="deleteCheckItem('${subId}', '${itemId}')">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                </div>
+              `;
+            }).join("")
+          : `<div class="widget-foot">No checklist items yet.</div>`;
+
+        return `
+          <div class="subject-card">
+            <div class="subject-top">
+              <div>
+                <a href="subject.html?id=${encodeURIComponent(sub.id)}" style="font-weight:700;font-size:16px;color:inherit;text-decoration:none;">
+                  ${subName}
+                </a>
+                <div class="widget-foot">${doneCount} / ${checklist.length} done</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="subject-badge">${badgeText}</span>
+                <button class="btn btn-sm btn-ghost" type="button" title="Delete subject" onclick="deleteSubject('${subId}')">
+                  <i data-lucide="trash-2"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="checklist-stack">
+              ${checklistHtml}
+            </div>
+
+            <form class="mini-add-row" onsubmit="addCheckItem(event, '${subId}')">
+              <input id="check-input-${subId}" type="text" placeholder="Add checklist item..." required />
+              <button class="btn btn-sm btn-outline" type="submit">Add</button>
+            </form>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("addSubjectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById("subjectNameInput");
+      const codeEl = document.getElementById("subjectCodeInput");
+      const name = nameEl.value.trim();
+      const code = codeEl.value.trim();
+      if (!name) return;
+
+      const next = app.updateState((s) => {
+        s.subjects = Array.isArray(s.subjects) ? s.subjects : [];
+        s.subjects.push({
+          id: `sub-${Date.now()}`,
+          name,
+          code,
+          checklist: [],
+          notes: []
+        });
+      });
+
+      nameEl.value = "";
+      codeEl.value = "";
+      syncAfterUpdate(next);
+    });
+
+    const app = initSharedChrome("subjects", renderSubjects);
+    syncAfterUpdate(app.getState());
+  </script>
+</body>
+</html>

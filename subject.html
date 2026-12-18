@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subject Page — Winter & School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden" role="region" aria-label="Active Pomodoro Timer">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status">
+        <span class="pulse-dot"></span>
+        <strong id="topTimerMode">Focus</strong>
+        <span id="topTimerSubject" class="muted-pill">Science</span>
+      </div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button" title="Reset Timer"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button" title="Close Top Bar"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header">
+        <div class="workspace-badge"><i data-lucide="kanban"></i></div>
+        <div>
+          <div class="workspace-title">Scale</div>
+          <div class="workspace-sub">Planner & Tracker</div>
+        </div>
+      </div>
+      <nav class="nav-list" aria-label="Main Navigation">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span id="crumbSubject">Subject</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip"><i data-lucide="flame"></i><span id="streakDaysText">1 Day</span></div>
+
+        <div class="page-intro row-between">
+          <div>
+            <h1 id="subjectHeading">Subject</h1>
+            <p>Checklist items and notes for this subject.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="deleteSubjectBtn" class="btn btn-outline" type="button">
+              <i data-lucide="trash-2"></i><span>Delete Subject</span>
+            </button>
+            <a class="btn btn-outline" href="subjects.html">
+              <i data-lucide="arrow-left"></i><span>All Subjects</span>
+            </a>
+          </div>
+        </div>
+
+        <div id="singleSubjectCard" class="subject-card"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const requestedId = params.get("id");
+    let activeSubjectId = requestedId || null;
+
+    function safeEscape(str) {
+      if (typeof escapeHtml === "function") return escapeHtml(str);
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function syncIconsSafe() {
+      if (typeof refreshIcons === "function") {
+        refreshIcons();
+      } else if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function resolveSubject(s) {
+      const list = Array.isArray(s?.subjects) ? s.subjects : [];
+      if (!list.length) return null;
+      if (activeSubjectId) {
+        const match = list.find((x) => String(x.id) === String(activeSubjectId));
+        if (match) return match;
+      }
+      const fallback = list[0];
+      activeSubjectId = fallback.id;
+      return fallback;
+    }
+
+    window.toggleSubItem = (itemId) => {
+      renderSingleSubject(app.updateState((s) => {
+        const sub = resolveSubject(s);
+        if (!sub) return;
+        sub.checklist = Array.isArray(sub.checklist) ? sub.checklist : [];
+        const item = sub.checklist.find((x) => String(x.id) === String(itemId));
+        if (item) {
+          item.done = !item.done;
+          if (item.done && typeof recordActivityForStreak === "function") {
+            recordActivityForStreak(s);
+          }
+        }
+      }));
+    };
+
+    window.delSubItem = (itemId) => {
+      renderSingleSubject(app.updateState((s) => {
+        const sub = resolveSubject(s);
+        if (!sub || !Array.isArray(sub.checklist)) return;
+        sub.checklist = sub.checklist.filter((x) => String(x.id) !== String(itemId));
+      }));
+    };
+
+    window.addSubItem = (text) => {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      renderSingleSubject(app.updateState((s) => {
+        const sub = resolveSubject(s);
+        if (!sub) return;
+        sub.checklist = Array.isArray(sub.checklist) ? sub.checklist : [];
+        sub.checklist.push({ id: `c-${Date.now()}`, text: clean, done: false });
+      }));
+    };
+
+    document.getElementById("deleteSubjectBtn").addEventListener("click", () => {
+      const currentState = app.getState();
+      const target = resolveSubject(currentState);
+      if (!target) {
+        location.href = "subjects.html";
+        return;
+      }
+      app.updateState((s) => {
+        s.subjects = (s.subjects || []).filter((x) => String(x.id) !== String(target.id));
+      });
+      location.href = "subjects.html";
+    });
+
+    function renderSingleSubject(s) {
+      const card = document.getElementById("singleSubjectCard");
+      if (!card) return;
+
+      const sub = resolveSubject(s);
+      if (!sub) {
+        document.title = "No Subject — Winter & School";
+        document.getElementById("crumbSubject").textContent = "Subject";
+        document.getElementById("subjectHeading").textContent = "No Subject Found";
+        card.innerHTML = `<div class="widget-foot">No subjects available. Go to <a href="subjects.html">Subjects</a> to add one.</div>`;
+        syncIconsSafe();
+        return;
+      }
+
+      document.title = `${sub.name} — Winter & School`;
+      document.getElementById("crumbSubject").textContent = sub.name;
+      document.getElementById("subjectHeading").textContent = sub.name;
+
+      const checklist = Array.isArray(sub.checklist) ? sub.checklist : [];
+      const rem = checklist.filter((c) => !c.done).length;
+      const notes = (Array.isArray(s.notes) ? s.notes : []).filter((n) => String(n.subjectId) === String(sub.id));
+
+      const checklistMarkup = checklist.length
+        ? checklist.map((c) => `
+            <div class="check-row">
+              <label>
+                <input type="checkbox" ${c.done ? "checked" : ""} onchange="toggleSubItem('${safeEscape(c.id)}')" />
+                <span>${safeEscape(c.text)}</span>
+              </label>
+              <button class="delete-item-btn" type="button" title="Delete item" onclick="delSubItem('${safeEscape(c.id)}')">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          `).join("")
+        : `<div class="widget-foot">No checklist items yet.</div>`;
+
+      const notesMarkup = notes.length
+        ? notes.map((n) => `
+            <div class="list-card">
+              <strong>${safeEscape(n.title)}</strong>
+              <div class="widget-foot">${safeEscape(n.body)}</div>
+            </div>
+          `).join("")
+        : `<div class="widget-foot">No notes for this subject yet.</div>`;
+
+      card.innerHTML = `
+        <div class="subject-top">
+          <h2>Checklist</h2>
+          <span class="subject-badge">${rem} remaining</span>
+        </div>
+        <div class="checklist-stack">${checklistMarkup}</div>
+        <form class="mini-add-row" onsubmit="event.preventDefault(); addSubItem(this.querySelector('input').value); this.reset();">
+          <input type="text" placeholder="Add checklist item..." required />
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+        <div class="subject-notes-preview">
+          <h4>Notes (${notes.length})</h4>
+          ${notesMarkup}
+        </div>
+      `;
+
+      syncIconsSafe();
+    }
+
+    const app = initSharedChrome("subjects", renderSingleSubject, activeSubjectId);
+    renderSingleSubject(app.getState());
+  </script>
+</body>
+</html>

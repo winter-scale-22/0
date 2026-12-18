@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Scale</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    body[data-scheme="amber-obsidian"] {
+      --teal: #d97706;
+      --teal-hover: #b45309;
+      --teal-bright: #fbbf24;
+      --teal-soft: rgba(217, 119, 6, 0.15);
+      --dark-900: #14110f;
+      --dark-800: #1d1916;
+      --dark-700: #2a2420;
+      --dark-600: #3a322c;
+    }
+
+    body[data-scheme="violet-midnight"] {
+      --teal: #7c3aed;
+      --teal-hover: #6d28d9;
+      --teal-bright: #a78bfa;
+      --teal-soft: rgba(124, 58, 237, 0.15);
+      --dark-900: #100f1d;
+      --dark-800: #171629;
+      --dark-700: #23213d;
+      --dark-600: #312e54;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .preset-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--grey-300);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-chip.active {
+      border-color: var(--teal-bright);
+      background: var(--teal-soft);
+    }
+
+    .preset-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--swatch, var(--teal-bright));
+      flex-shrink: 0;
+    }
+  </style>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status"><span class="pulse-dot"></span><strong id="topTimerMode">Focus</strong><span id="topTimerSubject" class="muted-pill">Science</span></div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header"><div class="workspace-badge"><i data-lucide="kanban"></i></div><div><div class="workspace-title">Scale</div><div class="workspace-sub">Planner & Tracker</div></div></div>
+      <nav class="nav-list">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span>Settings</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip"><i data-lucide="flame"></i><span id="streakDaysText">1 Day</span></div>
+        <div class="page-intro"><h1>Settings</h1><p>Color scheme presets, weather city, and workspace reset.</p></div>
+
+        <div class="two-col-grid">
+          <div class="notion-card">
+            <div class="card-title-row"><i data-lucide="palette"></i><h2>Theme & Preferences</h2></div>
+            <form id="settingsForm" class="stack-form">
+              <div class="field">
+                <label for="settingScheme">Color Scheme (5 Presets)</label>
+                <select id="settingScheme">
+                  <option value="teal-dark">1. Teal & Dark Grey</option>
+                  <option value="forest-slate">2. Deep Teal & Slate Grey</option>
+                  <option value="teal-charcoal">3. Bright Teal & Charcoal</option>
+                  <option value="amber-obsidian">4. Amber & Obsidian</option>
+                  <option value="violet-midnight">5. Violet & Midnight</option>
+                </select>
+                <div id="schemePresetsRow" class="preset-grid">
+                  <button type="button" class="preset-chip" data-scheme-val="teal-dark"><span class="preset-swatch" style="--swatch:#2dd4bf;"></span><span>Teal Dark</span></button>
+                  <button type="button" class="preset-chip" data-scheme-val="forest-slate"><span class="preset-swatch" style="--swatch:#22d3ee;"></span><span>Slate Cyan</span></button>
+                  <button type="button" class="preset-chip" data-scheme-val="teal-charcoal"><span class="preset-swatch" style="--swatch:#34d399;"></span><span>Emerald Charcoal</span></button>
+                  <button type="button" class="preset-chip" data-scheme-val="amber-obsidian"><span class="preset-swatch" style="--swatch:#fbbf24;"></span><span>Amber Obsidian</span></button>
+                  <button type="button" class="preset-chip" data-scheme-val="violet-midnight"><span class="preset-swatch" style="--swatch:#a78bfa;"></span><span>Violet Midnight</span></button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="settingCity">Weather City</label>
+                <input id="settingCity" type="text" placeholder="e.g. Doha" required />
+              </div>
+              <button type="submit" class="btn btn-primary"><i data-lucide="check"></i><span>Save Settings</span></button>
+            </form>
+          </div>
+
+          <div class="notion-card">
+            <div class="card-title-row"><i data-lucide="database"></i><h2>Workspace Data</h2></div>
+            <p class="widget-foot" style="margin-bottom: 14px;">Streak starts at 1 day and updates every 24 hours upon activity. Resetting clears saved workspace changes.</p>
+            <button id="resetBtn" class="btn btn-outline" type="button"><i data-lucide="rotate-ccw"></i><span>Reset Workspace</span></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const VALID_SCHEMES = ["teal-dark", "forest-slate", "teal-charcoal", "amber-obsidian", "violet-midnight"];
+    const app = initSharedChrome("settings");
+
+    function applySchemeEverywhere(scheme) {
+      const chosen = VALID_SCHEMES.includes(scheme) ? scheme : "teal-dark";
+      document.body.setAttribute("data-scheme", chosen);
+      document.documentElement.setAttribute("data-scheme", chosen);
+      const selectEl = document.getElementById("settingScheme");
+      if (selectEl) selectEl.value = chosen;
+      document.querySelectorAll(".preset-chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.schemeVal === chosen);
+      });
+      return chosen;
+    }
+
+    async function lookupCityCoordinates(cityName) {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const first = Array.isArray(data?.results) ? data.results[0] : null;
+      if (!first || typeof first.latitude !== "number" || typeof first.longitude !== "number") {
+        return null;
+      }
+      return {
+        name: first.name || cityName,
+        lat: first.latitude,
+        lon: first.longitude
+      };
+    }
+
+    function fillForm(s) {
+      const scheme = applySchemeEverywhere(s.colorScheme || "teal-dark");
+      document.getElementById("settingScheme").value = scheme;
+      document.getElementById("settingCity").value = s.weatherCity || "Doha";
+    }
+
+    document.getElementById("settingScheme").addEventListener("change", (e) => {
+      const scheme = applySchemeEverywhere(e.target.value);
+      app.updateState((s) => {
+        s.colorScheme = scheme;
+      });
+    });
+
+    document.querySelectorAll(".preset-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const scheme = applySchemeEverywhere(btn.dataset.schemeVal);
+        app.updateState((s) => {
+          s.colorScheme = scheme;
+        });
+      });
+    });
+
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const chosenScheme = applySchemeEverywhere(document.getElementById("settingScheme").value);
+      const cityInput = document.getElementById("settingCity").value.trim() || "Doha";
+      const found = await lookupCityCoordinates(cityInput);
+
+      app.updateState((s) => {
+        s.colorScheme = chosenScheme;
+        s.weatherCity = found ? found.name : cityInput;
+        if (found) {
+          s.weatherLat = found.lat;
+          s.weatherLon = found.lon;
+        }
+      });
+      location.reload();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const fresh = structuredClone(DEFAULT_STATE);
+      fresh.lastStreakIncrementAt = Date.now();
+      saveState(fresh);
+      location.reload();
+    });
+
+    fillForm(app.getState());
+  </script>
+</body>
+</html>

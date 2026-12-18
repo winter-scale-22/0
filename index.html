@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home — Scale</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-scheme="teal-dark">
+  <div id="topPomodoroBar" class="top-pomodoro-bar hidden">
+    <div class="top-pomodoro-inner">
+      <div class="top-pomodoro-status"><span class="pulse-dot"></span><strong id="topTimerMode">Focus</strong><span id="topTimerSubject" class="muted-pill">Science</span></div>
+      <div id="topTimerDisplay" class="top-timer-readout">25:00</div>
+      <div class="top-pomodoro-actions">
+        <button id="topToggleBtn" class="btn btn-sm btn-teal" type="button"><i data-lucide="pause"></i><span>Pause</span></button>
+        <button id="topResetBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="rotate-ccw"></i></button>
+        <button id="topCloseBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="x"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-header"><div class="workspace-badge"><i data-lucide="kanban"></i></div><div><div class="workspace-title">Scale</div><div class="workspace-sub">Planner & Tracker</div></div></div>
+      <nav class="nav-list">
+        <a class="nav-link" data-page="home" href="index.html"><i data-lucide="home"></i><span>Home</span></a>
+        <a class="nav-link" data-page="timetable" href="timetable.html"><i data-lucide="calendar-days"></i><span>Timetable</span></a>
+        <a class="nav-link" data-page="subjects" href="subjects.html"><i data-lucide="layers"></i><span>Subjects</span></a>
+        <div id="sidebarSubjectsDropdown" class="sidebar-subnav"></div>
+        <a class="nav-link" data-page="notes" href="notes-files.html"><i data-lucide="file-up"></i><span>Notes & Files</span></a>
+        <a class="nav-link" data-page="pomodoro" href="pomodoro.html"><i data-lucide="timer"></i><span>Pomodoro</span></a>
+        <a class="nav-link" data-page="stats" href="stats.html"><i data-lucide="bar-chart-3"></i><span>Stats</span></a>
+        <a class="nav-link" data-page="settings" href="settings.html"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-topbar">
+        <div class="breadcrumb"><i data-lucide="hash"></i><span>Home</span></div>
+        <div class="topbar-right">
+          <button id="reopenTopBarBtn" class="btn btn-sm btn-outline hidden" type="button"><i data-lucide="timer"></i><span>Show Timer Bar</span></button>
+        </div>
+      </header>
+
+      <div class="canvas">
+        <div class="streak-strip"><i data-lucide="flame"></i><span id="streakDaysText">1 Day</span></div>
+        <div class="page-intro"><h1>Home</h1><p>Winter break & school at a glance.</p></div>
+
+        <div class="weather-strip">
+          <div class="weather-strip-left">
+            <i id="weatherIcon" data-lucide="sun"></i>
+            <strong id="weatherLocation">Doha</strong>
+            <span id="weatherTemp">--°C</span>
+            <span id="weatherCondition" class="weather-pill">Loading</span>
+          </div>
+          <button id="refreshWeatherBtn" class="btn btn-sm btn-ghost" type="button"><i data-lucide="refresh-cw"></i></button>
+        </div>
+
+        <div class="mini-stats-grid">
+          <div class="mini-stat-card">
+            <a class="stat-timer-icon-btn" href="pomodoro.html" aria-label="Open timer" title="Open Pomodoro Timer"><i data-lucide="timer"></i></a>
+            <span class="mini-stat-label">Focus Today</span>
+            <strong id="statFocusMinutes" class="mini-stat-val">0m</strong>
+          </div>
+          <div class="mini-stat-card"><span class="mini-stat-label">Topics Done</span><strong id="statTopicsRatio" class="mini-stat-val">0/0</strong></div>
+          <div class="mini-stat-card"><span class="mini-stat-label">Notes & Files</span><strong id="statResourcesCount" class="mini-stat-val">0</strong></div>
+          <div class="mini-stat-card"><span class="mini-stat-label">Next Block</span><strong id="statNextClass" class="mini-stat-val">—</strong></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    function renderHome(s) {
+      document.getElementById("statFocusMinutes").textContent = `${s.focusMinutesToday || 0}m`;
+      const items = s.subjects.flatMap((sub) => sub.checklist);
+      document.getElementById("statTopicsRatio").textContent = `${items.filter((i) => i.done).length}/${items.length}`;
+      document.getElementById("statResourcesCount").textContent = String((s.notes?.length || 0) + (s.files?.length || 0));
+      document.getElementById("statNextClass").textContent = s.timetable?.[0]?.title || "—";
+    }
+
+    async function loadWeather(s) {
+      const iconMap = [[0, "Clear", "sun"], [3, "Partly Cloudy", "cloud-sun"], [48, "Hazy", "cloud-fog"], [67, "Rain", "cloud-rain"], [99, "Storms", "cloud-lightning"]];
+      document.getElementById("weatherLocation").textContent = s.weatherCity || "Local";
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${s.weatherLat}&longitude=${s.weatherLon}&current=temperature_2m,weather_code`);
+        const data = await res.json();
+        const code = Number(data.current?.weather_code ?? 0);
+        const match = iconMap.find(([max]) => code <= max) || [99, "Mild", "wind"];
+        document.getElementById("weatherTemp").textContent = data.current?.temperature_2m !== undefined ? `${Math.round(data.current.temperature_2m)}°C` : "--°C";
+        document.getElementById("weatherCondition").textContent = match[1];
+        document.getElementById("weatherIcon").setAttribute("data-lucide", match[2]);
+        refreshIcons();
+      } catch {
+        document.getElementById("weatherCondition").textContent = "Offline";
+      }
+    }
+
+    const app = initSharedChrome("home", renderHome);
+    renderHome(app.getState());
+    loadWeather(app.getState());
+    document.getElementById("refreshWeatherBtn").addEventListener("click", () => loadWeather(app.getState()));
+  </script>
+</body>
+</html>
