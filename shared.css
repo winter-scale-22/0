@@ -991,3 +991,122 @@ input:focus, select:focus, textarea:focus {
 .nav-link[href="notes-files.html"] {
   display: none !important;
 }
+
+/* === Global Dark Mode Override === */
+body[data-scheme] {
+  --bg-page: var(--dark-900, #111418);
+  --bg-card: var(--dark-800, #181c22);
+  --grey-100: var(--dark-800, #181c22);
+  --grey-200: var(--dark-700, #252b34);
+  --grey-300: var(--dark-600, #343d49);
+  --text-primary: #f3f4f6;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+body[data-scheme] .main-content,
+body[data-scheme] .canvas {
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+body[data-scheme] .page-topbar {
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--grey-200);
+}
+
+body[data-scheme] .notion-card,
+body[data-scheme] .mini-stat-card,
+body[data-scheme] .weather-strip,
+body[data-scheme] .list-card,
+body[data-scheme] .modal-card {
+  background: var(--bg-card);
+  border-color: var(--grey-200);
+  color: var(--text-primary);
+}
+
+body[data-scheme] h1,
+body[data-scheme] h2,
+body[data-scheme] h3,
+body[data-scheme] strong,
+body[data-scheme] .mini-stat-val,
+body[data-scheme] .breadcrumb {
+  color: #f8fafc;
+}
+
+body[data-scheme] .page-intro p,
+body[data-scheme] .mini-stat-label,
+body[data-scheme] .widget-foot,
+body[data-scheme] label {
+  color: var(--text-muted);
+}
+
+body[data-scheme] input,
+body[data-scheme] select,
+body[data-scheme] textarea {
+  background: var(--dark-900, #111418);
+  border: 1px solid var(--grey-300);
+  color: #f3f4f6;
+}
+
+body[data-scheme] input::placeholder,
+body[data-scheme] textarea::placeholder {
+  color: #64748b;
+}
+
+body[data-scheme] .btn-outline,
+body[data-scheme] .btn-ghost {
+  color: #e2e8f0;
+  border-color: var(--grey-300);
+}
+
+body[data-scheme] .btn-outline:hover,
+body[data-scheme] .btn-ghost:hover {
+  background: var(--grey-200);
+}
+
+/* 5 Color Scheme Presets */
+body[data-scheme="teal-dark"] {
+  --dark-900: #111418;
+  --dark-800: #181c22;
+  --dark-700: #252b34;
+  --dark-600: #343d49;
+}
+
+body[data-scheme="forest-slate"] {
+  --dark-900: #0f172a;
+  --dark-800: #162033;
+  --dark-700: #22304a;
+  --dark-600: #334566;
+}
+
+body[data-scheme="teal-charcoal"] {
+  --dark-900: #121212;
+  --dark-800: #1b1b1b;
+  --dark-700: #272727;
+  --dark-600: #383838;
+}
+
+body[data-scheme="amber-obsidian"] {
+  --teal: #d97706;
+  --teal-hover: #b45309;
+  --teal-bright: #fbbf24;
+  --teal-soft: rgba(217, 119, 6, 0.15);
+  --dark-900: #14110f;
+  --dark-800: #1d1916;
+  --dark-700: #2a2420;
+  --dark-600: #3a322c;
+}
+
+body[data-scheme="violet-midnight"] {
+  --teal: #7c3aed;
+  --teal-hover: #6d28d9;
+  --teal-bright: #a78bfa;
+  --teal-soft: rgba(124, 58, 237, 0.15);
+  --dark-900: #100f1d;
+  --dark-800: #171629;
+  --dark-700: #23213d;
+  --dark-600: #312e54;
+}
